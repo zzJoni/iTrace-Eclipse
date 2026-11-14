@@ -11,6 +11,9 @@
 package org.itrace;
 
 import java.util.HashMap;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 
 import org.eclipse.e4.core.services.events.IEventBroker;
 import org.eclipse.jface.action.IStatusLineManager;
@@ -61,6 +64,8 @@ public class ITrace extends AbstractUIPlugin implements EventHandler {
 	private IEventBroker eventBroker;
 	private Shell rootShell;
 
+	private FileWriter diffWriter;
+	
 	/**
 	 * The constructor
 	 */
@@ -174,6 +179,16 @@ public class ITrace extends AbstractUIPlugin implements EventHandler {
 		};
 		processThread.start();
 
+		String diffFilename = directoryPath + "/itrace_eclipse_diff-" + System.currentTimeMillis() + ".txt";
+		try {
+			File diffFile = new File(diffFilename);
+			diffFile.createNewFile();
+			diffWriter = new FileWriter(diffFile);
+			diffWriter.write("Session start\n");
+		} catch (Exception e){
+			throw new RuntimeException("Error creating diff output file: " + e.getMessage());
+		}
+		
 		return true;
 	}
 
@@ -188,6 +203,13 @@ public class ITrace extends AbstractUIPlugin implements EventHandler {
 		}
 		
 		isConnected = false;
+		try {
+			diffWriter.write("Session end\n");
+			diffWriter.close();
+		} catch (IOException e) {
+			throw new RuntimeException("Diff file writer could not be closed: " + e.getMessage());
+		}
+		
 		return true;
 	}
 
