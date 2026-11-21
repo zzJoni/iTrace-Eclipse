@@ -17,6 +17,8 @@ import java.io.IOException;
 
 import org.eclipse.e4.core.services.events.IEventBroker;
 import org.eclipse.jface.action.IStatusLineManager;
+import org.eclipse.swt.custom.ExtendedModifyEvent;
+import org.eclipse.swt.custom.ExtendedModifyListener;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
@@ -39,7 +41,7 @@ import org.itrace.solvers.XMLGazeExportSolver;
 /**
  * The activator class controls the plug-in life cycle
  */
-public class ITrace extends AbstractUIPlugin implements EventHandler {
+public class ITrace extends AbstractUIPlugin implements EventHandler, ExtendedModifyListener {
 
 	// The plug-in ID
 	public static final String PLUGIN_ID = "org.itrace"; //$NON-NLS-1$
@@ -79,6 +81,7 @@ public class ITrace extends AbstractUIPlugin implements EventHandler {
 			if (styledText != null) {
 				tokenHighlighters.put(editorPart, new TokenHighlighter(editorPart, showTokenHighlights));
 				editorHandlers.put(editorPart, new StyledTextGazeHandler(styledText, editorPart));
+				styledText.addExtendedModifyListener(this);
 			}
 		}
 		connectionManager = new ConnectionManager();
@@ -256,6 +259,7 @@ public class ITrace extends AbstractUIPlugin implements EventHandler {
 				StyledText styledText = (StyledText) editorPart.getAdapter(Control.class);
 				if (styledText != null) {
 					editorHandlers.put(editorPart, new StyledTextGazeHandler(styledText, editorPart));
+					styledText.addExtendedModifyListener(this);
 				}
 			}
 		}
@@ -356,6 +360,20 @@ public class ITrace extends AbstractUIPlugin implements EventHandler {
 		}
 	}
 
+	@Override
+	public void modifyText(ExtendedModifyEvent event) {
+		if (isRecording) {
+			try {
+				diffWriter.write(String.format(
+						"length: %s, replacedText: %s, start: %s, data: %s, display: %s, time: %s, widget: %s, source: %s \n\n",
+						event.length, event.replacedText, event.start, event.data, event.display, 
+						event.time, event.widget, event.getSource()));
+			} catch (IOException e) {
+				throw new RuntimeException("Error writting to diff output file: " + e.getMessage());
+			}
+		}
+	}
+	
 	@Override
 	public void handleEvent(Event event) {
 		if (event.getTopic() == "iTrace/sessionstart") {
